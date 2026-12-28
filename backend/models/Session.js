@@ -9,4 +9,5 @@ const sessionSchema = new mongoose.Schema({
   questions: [{ type: mongoose.Schema.Types.ObjectId, ref: "Question" }],
 }, { timestamps: true });
 
+sessionSchema.index({ user: 1, createdAt: -1, _id: -1 });
 module.exports = mongoose.model("Session", sessionSchema);

@@ -6,7 +6,7 @@ const storage = multer.diskStorage({
         cb(null, 'uploads/');
     },
     filename: (req, file, cb) => {
-        cb(null, `${Date.now()}-${file.originalname}`);
+        cb(null, `${require("node:crypto").randomUUID()}.${file.mimetype.toLowerCase() === "image/png" ? "png" : "jpg"}`);
     },
 });
 
@@ -20,6 +20,6 @@ const fileFilter = (req, file, cb) => {
     }
 };
 
-const upload = multer({ storage, fileFilter });
+const upload = multer({ storage, fileFilter, limits: { fileSize: 2 * 1024 * 1024 } });
 
 module.exports = upload;

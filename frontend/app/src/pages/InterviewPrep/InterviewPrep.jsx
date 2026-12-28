@@ -19,6 +19,25 @@ const InterviewPrep = () => {
   const { sessionId } = useParams();
 
   const [sessionData, setSessionData] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("All");
+  const items = sessionData?.questions || [];
+  const completed = items.filter(q => q.practiced).length;
+  const visible = items.filter(q =>
+    q.question.toLowerCase().includes(search.trim().toLowerCase()) &&
+    (filter === "All" || (filter === "Pinned" ? q.isPinned : !q.practiced))
+  );
+  const updateQuestion = async (url, body) => {
+    try {
+      const {data} = await axiosInstance.post(url, body);
+      setSessionData(current => ({ ...current, questions: current.questions.map(q =>
+        q._id === data.question._id ? { ...q, ...body } : q) }));
+    } catch {
+      toast.error("Unable to save. Please try again.");
+      return false;
+    }
+    return true;
+  };
   const [errorMsg, setErrorMsg] = useState("");
 
   const [openLeanMoreDrawer, setOpenLeanMoreDrawer] = useState(false);
@@ -37,7 +56,7 @@ const InterviewPrep = () => {
         setSessionData(response.data.session);
       }
     } catch (error) {
-      console.error("Error:", error);
+      toast.error(error.response?.data?.message || "Request failed. Please try again.");
     }
 
   };
@@ -60,7 +79,7 @@ const InterviewPrep = () => {
         setExplanation(response.data);
       }
     } catch (error) {
-      console.error("Error:", error);
+      toast.error(error.response?.data?.message || "Request failed. Please try again.");
       setErrorMsg("Failed to generate explanation. Please try again.");
     } finally {
       setIsLoading(false);
@@ -74,14 +93,14 @@ const InterviewPrep = () => {
         API_PATHS.QUESTION.PIN(questionId)
       );
 
-      console.log(response);
+
 
       if (response.data && response.data.question) {
         // toast.success('Question Pinned Successfully')
         fetchSessionDetailsById();
       }
     } catch (error) {
-      console.error("Error:", error);
+      toast.error(error.response?.data?.message || "Request failed. Please try again.");
     }
 
   };
@@ -97,7 +116,7 @@ const InterviewPrep = () => {
           role: sessionData?.role,
           experience: sessionData?.experience,
           topicsToFocus: sessionData?.topicsToFocus,
-          numberOfQuestions: 10,
+          numberOfQuestions: 10, fresh: true,
         }
       );
 
@@ -153,13 +172,22 @@ const InterviewPrep = () => {
 
   <div className="container mx-auto max-w-7xl pt-4 pb-4 px-4 md:px-0">
         <h2 className="text-lg font-semibold color-black">Interview Q & A</h2>
+        <div className="my-4 flex flex-wrap items-center gap-3">
+          <input className="bg-white border rounded-lg p-2" type="search" aria-label="Search questions"
+            placeholder="Search questions" value={search} onChange={e => setSearch(e.target.value)} />
+          {["All", "Pinned", "Unpracticed"].map(label =>
+            <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}
+              className={"px-4 py-2 rounded-full border " + (filter === label ? "bg-black text-white" : "bg-white")}>{label}</button>)}
+          <span role="status">{completed} of {items.length} practiced</span>
+        </div>
+        {sessionData && !visible.length && <p>No matching questions.</p>}
         <div className="grid grid-cols-12 gap-4 mt-5 mb-10">
           <div
             className={`col-span-12 ${openLeanMoreDrawer ? "md:col-span-7" : "md:col-span-8"
               }`}
           >
             <AnimatePresence>
-              {sessionData?.questions?.map((data, index) => (
+              {visible.map((data, index) => (
                 <motion.div
                   key={data._id || index}
                   initial={{ opacity: 0, y: -20 }}
@@ -177,6 +205,10 @@ const InterviewPrep = () => {
                 >
                   <>
                     <QuestionCard
+                      practiced={!!data.practiced}
+                      note={data.note || ""}
+                      onPractice={() => updateQuestion(API_PATHS.QUESTION.PRACTICE(data._id), {practiced: !data.practiced})}
+                      onSave={note => updateQuestion(API_PATHS.QUESTION.UPDATE_NOTE(data._id), {note})}
                       question={data?.question}
                       answer={data?.answer}
                       onLearnMore={() => generateConceptExplanation(data.question)}
@@ -186,7 +218,7 @@ const InterviewPrep = () => {
 
 
                     {!isLoading &&
-                      sessionData?.questions?.length == index + 1 && (
+                      filter === "All" && !search.trim() && visible.length === index + 1 && (
                         <div className="flex items-center justify-center mt-5">
                           <button
                             className="flex items-center gap-3 text-sm text-white font-medium bg-black px-5 py-2 rounded text-nowrap cursor-pointer"

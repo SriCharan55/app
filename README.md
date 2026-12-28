@@ -74,58 +74,7 @@ The **Interview Prep App** makes preparation **simple, focused, and AI-powered**
 ---
 
 ## ⚙️ Installation & Setup
-
-Clone the repository:
-
-```bash
-git clone https://github.com/your-username/interview-prep-app.git
-cd interview-prep-app
-```
-
-### 🔹 Backend Setup
-
-```bash
-cd backend
-npm install
-```
-
-Create a `.env` file in `/backend` and add:
-
-```
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-PORT=8000
-GEMINI_API_KEY=your_gemini_api_key
-```
-
-Run backend:
-
-```bash
-npm start
-```
-
----
-
-### 🔹 Frontend Setup
-
-```bash
-cd frontend
-npm install
-```
-
-Create a `.env` file in `/frontend` and add:
-
-```
-REACT_APP_BASE_URL=http://localhost:8000
-```
-
-Run frontend:
-
-```bash
-npm start
-```
-
----
+See [Setup and verification](SETUP.md) for the API, Redis, frontend and tests.
 
 ## 🚀 Deployment
 

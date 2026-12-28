@@ -36,8 +36,8 @@ const SignUp = ({ setCurrentPage }) => {
       return;
     }
 
-    if (!password) {
-      setError("Please enter a valid password.");
+    if (password.length < 8 || password.length > 72) {
+      setError("Use 8 to 72 characters for your password.");
       return;
     }
 

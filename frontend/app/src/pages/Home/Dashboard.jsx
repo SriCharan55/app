@@ -23,12 +23,22 @@ const Dashboard = () => {
     data: null,
   });
 
-  const fetchAllSessions = async () => {
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const fetchAllSessions = async (after) => {
+    setBusy(true);
+    setFailed(false);
     try {
-      const response = await axiosInstance.get(API_PATHS.SESSION.GET_ALL);
-      setSessions(response.data);
+      const response = await axiosInstance.get(API_PATHS.SESSION.GET_ALL, {
+        params: after ? {before: after.createdAt + '_' + after._id} : {}
+      });
+      setSessions(current => after ? [...current, ...response.data] : response.data);
+      setMore(response.data.length === 20);
     } catch (error) {
-      console.error("Error fetching session data:", error);
+      setFailed(true);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -56,6 +66,8 @@ const Dashboard = () => {
   return (
     <DashboardLayout>
   <div className="container mx-auto max-w-7xl pt-4 pb-4 px-4 md:px-0">
+        <h1 className="text-2xl font-semibold my-5">Your interview sessions</h1>
+        {!busy && !failed && !sessions.length && <p>Choose Add New to create your first practice session.</p>}
         <div className="grid grid-cols-1 md:grid-cols-3  gap-4 md:gap-7 pt-1 pb-6 px-4 md:px-0">
           {sessions?.map((data, index) => (
             <SummaryCard
@@ -64,7 +76,7 @@ const Dashboard = () => {
               role={data?.role || ""}
               topicsToFocus={data?.topicsToFocus || ""}
               experience={data?.experience || "-"}
-              questions={data?.questions?.length || "-"}
+              questions={data.questionCount ?? data.questions?.length ?? 0}
               description={data?.description || ""}
               lastUpdated={
                 data?.updatedAt
@@ -77,6 +89,10 @@ const Dashboard = () => {
             />
           ))}
         </div>
+        {busy && <p role="status">Loading sessions…</p>}
+        {!busy && (failed || more) && <button className="underline mb-28" onClick={() => fetchAllSessions(failed ? undefined : sessions.at(-1))}>
+          {failed ? "Retry loading sessions" : "Show more sessions"}
+        </button>}
         <button
           className="h-12 md:h-12 flex items-center justify-center gap-3  bg-gradient-to-r from-[#FF9324] to-[#e99a4b] text-sm font-semibold text-white px-7 py-2.5 rounded-full hover:bg-black hover:text-white transition-colors cursor-pointer hover:shadow-2xl hover:shadow-orange-300 fixed bottom-10 md:bottom-20 right-10 md:right-20"
           onClick={() => setOpenCreateModal(true)}

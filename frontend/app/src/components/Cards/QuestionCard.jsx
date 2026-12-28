@@ -1,27 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { LuChevronDown, LuPin, LuPinOff, LuSparkles } from "react-icons/lu";
 import AIResponsePreview from "../../pages/InterviewPrep/components/AIResponsePreview";
 
 const QuestionCard = ({
     question,
-    answer,
+    answer, practiced, note, onPractice, onSave,
     onLearnMore,
     isPinned,
     onTogglePin,
 }) => {
     const [isExpanded, setIsExpanded] = useState(false);
-    const [height, setHeight] = useState(0);
-    const contentRef = useRef(null);
-
-    useEffect(() => {
-        if (isExpanded) {
-            const contentHeight = contentRef.current.scrollHeight;
-            setHeight(contentHeight + 10);
-        } else {
-            setHeight(0);
-        }
-    }, [isExpanded]);
-
+    const [pendingPractice, setPendingPractice] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [draft, setDraft] = useState(note);
     const toggleExpand = () => {
         setIsExpanded((prev) => !prev);
     };
@@ -31,7 +22,7 @@ const QuestionCard = ({
             <div className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                 {/* Header */}
                 <div
-                    className="flex items-start justify-between gap-4 px-5 py-4 select-none hover:bg-gray-50/60 cursor-pointer"
+                    className="flex flex-col sm:flex-row items-start justify-between gap-4 px-5 py-4 select-none hover:bg-gray-50/60 cursor-pointer"
                     onClick={toggleExpand}
                 >
                     <div className="flex items-start gap-3.5">
@@ -43,9 +34,9 @@ const QuestionCard = ({
 
                     <div className="flex items-center gap-2">
                         {/* Hover actions: fade in without shifting layout */}
-                        <div className="flex items-center gap-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                        <div className="flex items-center gap-2 ">
                             <button
-                                type="button"
+                                type="button" aria-label={isPinned ? "Unpin question" : "Pin question"}
                                 onClick={(e) => { e.stopPropagation(); onTogglePin(); }}
                                 className="flex items-center gap-2 rounded-md border border-indigo-100 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800 hover:border-indigo-200"
                             >
@@ -54,7 +45,7 @@ const QuestionCard = ({
 
                             <button
                                 type="button"
-                                onClick={(e) => { e.stopPropagation(); setIsExpanded(true); onLearnMore(); }}
+                                onClick={(e) => { e.stopPropagation(); setIsExpanded(true); onLearnMore(); }} aria-label="Learn more"
                                 className="inline-flex items-center gap-1.5 rounded-md border border-cyan-100 bg-cyan-50 px-3 py-1 text-[13px] font-medium text-cyan-800 hover:border-cyan-200"
                             >
                                 <LuSparkles size={16} className="shrink-0" />
@@ -66,7 +57,7 @@ const QuestionCard = ({
                             type="button"
                             onClick={(e) => { e.stopPropagation(); toggleExpand(); }}
                             className="text-gray-400 hover:text-gray-600 -mr-1"
-                            aria-expanded={isExpanded}
+                            aria-label="Toggle answer" aria-expanded={isExpanded}
                         >
                             <LuChevronDown
                                 size={20}
@@ -76,14 +67,28 @@ const QuestionCard = ({
                     </div>
                 </div>
 
-                {/* Answer INSIDE the card */}
+                <label className="inline-flex items-center gap-2 px-5 pb-3 text-sm">
+                    <input type="checkbox" checked={pendingPractice ?? practiced} disabled={pendingPractice !== null}
+                      onChange={async () => {
+                        setPendingPractice(!practiced);
+                        await onPractice();
+                        setPendingPractice(null);
+                      }} /> Practiced
+                </label>
                 <div
                     className="overflow-hidden bg-gray-50/60"
-                    style={{ maxHeight: height, transition: "max-height 300ms ease" }}
+                    hidden={!isExpanded}
                 >
-                    <div ref={contentRef} className="px-5 pb-5 pt-0">
+                    <div  className="px-5 pb-5 pt-0">
                         <div className="rounded-lg border text-gray-700 bg-gray-50  p-4 shadow-inner">
-                            <AIResponsePreview content={answer} />
+                            {isExpanded && <AIResponsePreview content={answer} />}
+                            <textarea aria-label="Personal notes" placeholder="Your notes" maxLength={5000}
+                              className="block bg-white p-3 border rounded w-full my-3" value={draft} onChange={e => setDraft(e.target.value)} />
+                            <button disabled={saving || draft === note} onClick={async () => {
+                                setSaving(true);
+                                await onSave(draft);
+                                setSaving(false);
+                            }} className="underline disabled:text-gray-500">{saving ? "Saving…" : draft === note && note ? "Notes saved" : "Save notes"}</button>
                         </div>
                     </div>
                 </div>

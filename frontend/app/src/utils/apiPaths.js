@@ -1,4 +1,4 @@
-export const BASE_URL = "https://app-aie4.onrender.com";
+export const BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5000" : "https://app-aie4.onrender.com");
 
 export const API_PATHS = {
   AUTH: {
@@ -26,6 +26,7 @@ export const API_PATHS = {
   QUESTION: {
     ADD_TO_SESSION: "/api/questions/add", // Add more questions to a session
     PIN: (id) => `/api/questions/${id}/pin`, // Pin or Unpin a question
+    PRACTICE: (id) => `/api/questions/${id}/practice`,
     UPDATE_NOTE: (id) => `/api/questions/${id}/note`, // Update/Add a note to a question
   },
   

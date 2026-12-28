@@ -41,7 +41,7 @@ const registerUser = async (req, res) => {
             token: generateToken(user._id)
         });
     } catch (error) {
-        console.error({message:" Server error", error: error.message});
+        res.status(500).json({ message: "Registration failed" });
     }
 };
 
@@ -73,7 +73,7 @@ const loginUser = async (req, res) => {
         });
     } catch (error) {
         console.error('Error logging in user:', error.message);
-        res.status(500).json({ message: 'Server error' , error: error.message });
+        res.status(500).json({ message: 'Server error'  });
     }
 };
 
@@ -91,7 +91,7 @@ const getUserProfile = async (req, res) => {
         res.json(user);
     } catch (error) {
         
-        res.status(500).json({ message: "Server error",error: error.message });
+        res.status(500).json({ message: "Server error" });
     }
 };
 

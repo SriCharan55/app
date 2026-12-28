@@ -1,108 +1,53 @@
 const Session = require("../models/Session");
 const Question = require("../models/Question");
+const { z, profile, questions, id } = require("../validation");
 
-// @desc    Create a new session and linked questions
-// @route   POST /api/sessions/create
-// @access  Private
+const owned = req => ({ _id: id.parse(req.params.id), user: req.user._id });
+const missing = res => res.status(404).json({ message: "Session not found" });
+
 exports.createSession = async (req, res) => {
-    try {
-        const { role, experience, topicsToFocus, description, questions } = req.body;
-        const userId = req.user._id; // Assuming you have a middleware setting req.user
-
-        const session = await Session.create({
-            user: userId,
-            role,
-            experience,
-            topicsToFocus,
-            description,
-        });
-
-        const questionDocs = await Promise.all(
-            questions.map(async (q) => {
-                const question = await Question.create({
-                    session: session._id,
-                    question: q.question,
-                    answer: q.answer,
-                });
-                return question._id;
-            })
-        );
-
-        session.questions = questionDocs;
-        await session.save();
-
-        res.status(201).json({ success: true, session });
-
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Server Error" });
+  const { questions: items, ...fields } = profile.extend({
+    description: z.string().max(2000).optional(), questions,
+  }).parse(req.body);
+  const session = new Session({ ...fields, user: req.user._id });
+  try {
+    const docs = await Question.insertMany(items.map(q => ({ ...q, session: session._id })));
+    session.questions = docs.map(q => q._id);
+    await session.save();
+  } catch (error) {
+    if (!(await Session.exists({ _id: session._id }))) {
+      await Question.deleteMany({ session: session._id });
     }
+    throw error;
+  }
+  res.status(201).json({ success: true, session });
 };
 
-// @desc    Get all sessions for the logged-in user
-// @route   GET /api/sessions/my-sessions
-// @access  Private
 exports.getMySessions = async (req, res) => {
-    try {
-
-        const sessions = await Session.find({ user: req.user.id })
-            .sort({ createdAt: -1 })
-            .populate("questions");
-        res.status(200).json(sessions);
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Server Error" });
-    }
+  const filter = { user: req.user._id };
+  if (req.query.before) {
+    const [timestamp, cursor] = z.string().parse(req.query.before).split('_');
+    const createdAt = z.coerce.date().parse(timestamp);
+    filter.$or = [{ createdAt: { $lt: createdAt } }, { createdAt, _id: { $lt: id.parse(cursor) } }];
+  }
+  const sessions = await Session.find(filter).sort({ createdAt: -1, _id: -1 })
+    .limit(20).lean();
+  res.json(sessions.map(({ questions, ...summary }) => ({
+    ...summary, questionCount: questions?.length ?? 0
+  })));
 };
 
-// @desc    Get a session by ID with populated questions
-// @route   GET /api/sessions/:id
-// @access  Private
 exports.getSessionById = async (req, res) => {
-    try {
-        const session = await Session.findById(req.params.id)
-            .populate({
-                path: "questions",
-                options: { sort: { isPinned: -1, createdAt: 1 } },
-            })
-            .exec();
-
-        if (!session) {
-            return res
-                .status(404)
-                .json({ success: false, message: "Session not found" });
-        }
-
-        res.status(200).json({ success: true, session });
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Server Error" });
-    }
+  const session = await Session.findOne(owned(req)).populate({
+    path: "questions", options: { sort: { isPinned: -1, createdAt: 1, _id: 1 } }
+  }).lean();
+  if (!session) return missing(res);
+  res.json({ success: true, session });
 };
 
-// @desc    Delete a session and its questions
-// @route   DELETE /api/sessions/:id
-// @access  Private
 exports.deleteSession = async (req, res) => {
-    try {
-        const session = await Session.findById(req.params.id);
-
-        if (!session) {
-            return res.status(404).json({ message: "Session not found" });
-        }
-
-        // Check if the logged-in user owns this session
-        if (session.user.toString() !== req.user.id) {
-            return res
-                .status(401)
-                .json({ message: "Not authorized to delete this session" });
-        }
-
-        // First, delete all questions linked to this session
-        await Question.deleteMany({ session: session._id });
-        // Then, delete the session itself
-        await session.deleteOne();
-
-        res.status(200).json({ message: "Session deleted successfully" });
-
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Server Error" });
-    }
+  const session = await Session.findOneAndDelete(owned(req));
+  if (!session) return missing(res);
+  await Question.deleteMany({ session: session._id });
+  res.json({ message: "Session deleted successfully" });
 };

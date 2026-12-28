@@ -1,149 +1,40 @@
 const { GoogleGenAI } = require("@google/genai");
 const { conceptExplainPrompt, questionAnswerPrompt } = require("../utils/prompts");
+const { z, profile, questions, text } = require("../validation");
+const { createCache, connectCache } = require("../cache");
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const cached = createCache(connectCache(process.env.REDIS_URL));
+const model = process.env.GEMINI_MODEL || "gemini-2.5-pro";
+const explanation = z.object({ title: text(500), explanation: text(30000) });
 
+async function respond(req, res, prompt, schema, ttl, fresh = false) {
+  const generate = async () => {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const response = await ai.models.generateContent({
+      model, contents: prompt,
+      config: { responseMimeType: "application/json", httpOptions: { timeout: 60000 } }
+    });
+    return JSON.parse(response.text);
+  };
+  try {
+    const data = fresh ? schema.parse(await generate())
+      : await cached([req.user.id, model, prompt], ttl, schema, generate);
+    res.json(data);
+  } catch (err) {
+    console.warn("Generation failed", err.name, err.status);
+    res.status(503).json({ message: "AI is temporarily unavailable. Please try again." });
+  }
+}
 
-
-/**
- * @desc    Generate interview questions and answers using Gemini
- * @route   POST /api/ai/generate-questions
- * @access  Private
- */
-const generateInterviewQuestions = async (req, res) => {
-    try {
-        const { role, experience, topicsToFocus, numberOfQuestions } = req.body;
-
-        if (
-            !role ||
-            experience === undefined ||   // allow 0
-            !topicsToFocus ||
-            !numberOfQuestions
-        ) {
-            return res.status(400).json({ message: "Missing required fields" });
-        }
-
-        // Role must always come from user (e.g., Frontend Developer)
-        const safeRole = role.trim();
-
-        // Experience → if 0 = Fresher
-        const safeExperience = experience === 0 ? "Fresher" : `${experience} years`;
-
-        const prompt = questionAnswerPrompt(safeRole, safeExperience, topicsToFocus, numberOfQuestions);
-
-        const response = await ai.models.generateContent({
-            model: "gemini-2.5-pro",
-            contents: prompt,
-        });
-
-        let rawText = response.text;
-
-        // Clean it: Remove ```json and ``` from beginning and end
-        const cleanedText = rawText
-            .replace(/^```json\s*/, "")   // remove starting ```json
-            .replace(/```$/, "")         // remove ending ```
-            .trim();                     // remove extra spaces
-
-        // Now safe to parse
-        const data = JSON.parse(cleanedText);
-
-        res.status(200).json(data);
-
-    } catch (error) {
-        res.status(500).json({
-            message: "Failed to generate questions",
-            error: error.message,
-        });
-    }
+exports.generateInterviewQuestions = (req, res) => {
+  const { role, experience, topicsToFocus, numberOfQuestions, fresh } = profile.extend({
+    numberOfQuestions: z.number().int().min(1).max(20), fresh: z.boolean().optional(),
+  }).parse(req.body);
+  const prompt = questionAnswerPrompt(role, experience, topicsToFocus, numberOfQuestions);
+  return respond(req, res, prompt, questions.length(numberOfQuestions), 86400, fresh);
 };
 
-/**
- * @desc    Generate explains a interview question
- * @route   POST /api/ai/generate-explanation
- * @access  Private
- */
-const generateConceptExplanation = async (req, res) => {
-    try {
-        const { question } = req.body;
-
-        if (!question) {
-            return res.status(400).json({ message: "Missing required fields" });
-        }
-
-        const prompt = conceptExplainPrompt(question);
-
-        const response = await ai.models.generateContent({
-            model: "gemini-2.5-pro",
-            contents: prompt,
-        });
-         let rawText = response.text;
-
-        // Clean it: Remove ```json and ``` from beginning and end
-        const cleanedText = rawText
-            .replace(/^```json\s*/, "")   // remove starting ```json
-            .replace(/```$/, "")         // remove ending ```
-            .trim();                     // remove extra spaces
-
-        // Now safe to parse
-        const data = JSON.parse(cleanedText);
-
-        res.status(200).json(data);
-
-    } catch (error) {
-        res.status(500).json({
-            message: "Failed to generate questions",
-            error: error.message,
-        });
-    }
-
+exports.generateConceptExplanation = (req, res) => {
+  const question = text(3000).parse(req.body?.question);
+  return respond(req, res, conceptExplainPrompt(question), explanation, 604800);
 };
-// const generateConceptExplanation = async (req, res) => {
-//     try {
-//         const { question } = req.body;
-//         if (!question) return res.status(400).json({ message: "Missing required fields" });
-
-//         const prompt = conceptExplainPrompt(question);
-
-//         const response = await ai.models.generateContent({
-//             model: "gemini-2.5-pro",
-//             contents: prompt,
-//         });
-
-//         // Safely get generated text
-//         const rawText = response.text || response.outputText || response.output?.[0]?.content?.[0]?.text;
-
-//         if (!rawText) {
-//             console.error("Gemini returned empty response:", response);
-//             return res.status(500).json({
-//                 message: "Gemini returned empty response",
-//                 response
-//             });
-//         }
-
-//         const cleanedText = rawText.replace(/^```json\s*/, "").replace(/```$/, "").trim();
-
-//         let data;
-//         try {
-//             data = JSON.parse(cleanedText);
-//         } catch (parseError) {
-//             console.error("Failed to parse Gemini response:", cleanedText);
-//             return res.status(500).json({
-//                 message: "Failed to parse Gemini response",
-//                 raw: cleanedText,
-//             });
-//         }
-
-//         res.status(200).json(data);
-
-//     } catch (error) {
-//         console.error("Gemini API error:", error.response?.data || error);
-//         res.status(500).json({
-//             message: "Failed to generate explanation",
-//             error: error.message,
-//         });
-//     }
-// };
-
-
-
-module.exports = { generateInterviewQuestions, generateConceptExplanation };

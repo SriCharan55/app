@@ -1,87 +1,45 @@
 const Question = require("../models/Question");
 const Session = require("../models/Session");
+const { z, id, questions } = require("../validation");
 
-// @desc    Add additional questions to an existing session
-// @route   POST /api/questions/add
-// @access  Private
+const missing = res => res.status(404).json({ message: "Resource not found" });
+
 exports.addQuestionsToSession = async (req, res) => {
-    try {
-        const { sessionId, questions } = req.body;
-
-        if (!sessionId || !questions || !Array.isArray(questions)) {
-            return res.status(400).json({ message: "Invalid input data" });
-        }
-
-        const session = await Session.findById(sessionId);
-
-        if (!session) {
-            return res.status(404).json({ message: "Session not found" });
-        }
-
-        // Create new questions
-        const createdQuestions = await Question.insertMany(
-            questions.map((q) => ({
-                session: sessionId,
-                question: q.question,
-                answer: q.answer,
-            }))
-        );
-
-        // Update session to include new question IDs
-        session.questions.push(...createdQuestions.map((q) => q._id));
-        await session.save();
-
-        res.status(201).json(createdQuestions);
-
-
-    } catch (error) {
-        res.status(500).json({ message: "Server Error" });
+  const { sessionId, questions: items } = z.object({ sessionId: id, questions }).parse(req.body);
+  const owner = { _id: sessionId, user: req.user._id };
+  if (!(await Session.exists(owner))) return missing(res);
+  const docs = items.map(q => new Question({ ...q, session: sessionId }));
+  const ids = docs.map(q => q._id);
+  try {
+    await Question.insertMany(docs);
+    const result = await Session.updateOne(owner, { $push: { questions: { $each: ids } } });
+    if (!result.matchedCount) {
+      await Question.deleteMany({ _id: { $in: ids } });
+      return missing(res);
     }
+  } catch (error) {
+    if (!(await Session.exists({ ...owner, questions: { $in: ids } }))) {
+      await Question.deleteMany({ _id: { $in: ids } });
+    }
+    throw error;
+  }
+  res.status(201).json(docs);
 };
 
-// @desc    Pin or unpin a question
-// @route   POST /api/questions/:id/pin
-// @access  Private
-exports.togglePinQuestion = async (req, res) => {
-    try {
-        const question = await Question.findById(req.params.id);
-
-        if (!question) {
-            return res
-                .status(404)
-                .json({ success: false, message: "Question not found" });
-        }
-
-        question.isPinned = !question.isPinned;
-        await question.save();
-
-        res.status(200).json({ success: true, question });
-    } catch (error) {
-        res.status(500).json({ message: "Server Error" });
-    }
-
-};
-
-// @desc    Update a note for a question
-// @route   POST /api/questions/:id/note
-// @access  Private
-exports.updateQuestionNote = async (req, res) => { 
-    try {
-    const { note } = req.body;
-    const question = await Question.findById(req.params.id);
-
-    if (!question) {
-        return res
-            .status(404)
-            .json({ success: false, message: "Question not found" });
-    }
-
-    question.note = note || "";
-    await question.save();
-
-    res.status(200).json({ success: true, question });
-} catch (error) {
-    res.status(500).json({ message: "Server Error" });
+async function update(req, res, change) {
+  const _id = id.parse(req.params.id);
+  const item = await Question.findById(_id).select("session").lean();
+  if (!item || !(await Session.exists({ _id: item.session, user: req.user._id, questions: _id }))) {
+    return missing(res);
+  }
+  const question = await Question.findOneAndUpdate({ _id, session: item.session }, change, { new: true });
+  if (!question) return missing(res);
+  res.json({ success: true, question });
 }
 
-};
+exports.togglePinQuestion = (req, res) =>
+  update(req, res, [{ $set: { isPinned: { $not: ["$isPinned"] } } }]);
+exports.updateQuestionNote = (req, res) =>
+  update(req, res, { $set: { note: z.string().max(5000).parse(req.body?.note) } });
+exports.practice = (req, res) =>
+  update(req, res, { $set: { practiced: z.boolean().parse(req.body?.practiced) } });

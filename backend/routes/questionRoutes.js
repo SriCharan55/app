@@ -8,4 +8,5 @@ router.post('/add', protect, addQuestionsToSession);
 router.post('/:id/pin', protect, togglePinQuestion);
 router.post('/:id/note', protect, updateQuestionNote);
 
+router.post("/:id/practice", protect, require("../controllers/questionController").practice);
 module.exports = router;
