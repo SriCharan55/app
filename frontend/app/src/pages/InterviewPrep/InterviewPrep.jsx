@@ -25,7 +25,7 @@ const InterviewPrep = () => {
   const completed = items.filter(q => q.practiced).length;
   const visible = items.filter(q =>
     q.question.toLowerCase().includes(search.trim().toLowerCase()) &&
-    (filter === "All" || (filter === "Pinned" ? q.isPinned : !q.practiced))
+    (filter === "All" || (filter === "Pinned" ? q.isPinned : filter === "Read" ? q.practiced : !q.practiced))
   );
   const updateQuestion = async (url, body) => {
     try {
@@ -172,16 +172,16 @@ const InterviewPrep = () => {
 
   <div className="container mx-auto max-w-7xl pt-4 pb-4 px-4 md:px-0">
         <h2 className="text-lg font-semibold color-black">Interview Q & A</h2>
-        <div className="my-4 flex flex-wrap items-center gap-3">
-          <input className="bg-white border rounded-lg p-2" type="search" aria-label="Search questions"
+        <div className="my-4 flex flex-wrap items-center gap-2 text-sm">
+          <input className="bg-white border rounded-lg px-3 h-9 w-full sm:w-52" type="search" aria-label="Search questions"
             placeholder="Search questions" value={search} onChange={e => setSearch(e.target.value)} />
-          {["All", "Pinned", "Unpracticed"].map(label =>
+          {["All", "Pinned", "Read", "Unread"].map(label =>
             <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}
-              className={"px-4 py-2 rounded-full border " + (filter === label ? "bg-black text-white" : "bg-white")}>{label}</button>)}
-          <span role="status">{completed} of {items.length} practiced</span>
+              className={"px-3 h-9 rounded-full border cursor-pointer transition-colors " + (filter === label ? "bg-black text-white" : "bg-white")}>{label}</button>)}
+          <span role="status">{completed} of {items.length} read</span>
         </div>
         {sessionData && !visible.length && <p>No matching questions.</p>}
-        <div className="grid grid-cols-12 gap-4 mt-5 mb-10">
+        <div className="grid grid-cols-12 gap-4 mt-4 mb-10">
           <div
             className={`col-span-12 ${openLeanMoreDrawer ? "md:col-span-7" : "md:col-span-8"
               }`}

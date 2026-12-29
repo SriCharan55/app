@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LuChevronDown, LuPin, LuPinOff, LuSparkles } from "react-icons/lu";
+import { LuChevronDown, LuCircle, LuCircleCheck, LuPin, LuPinOff, LuSparkles } from "react-icons/lu";
 import AIResponsePreview from "../../pages/InterviewPrep/components/AIResponsePreview";
 
 const QuestionCard = ({
@@ -17,64 +17,51 @@ const QuestionCard = ({
         setIsExpanded((prev) => !prev);
     };
 
+    const read = pendingPractice ?? practiced;
+    const StatusIcon = read ? LuCircleCheck : LuCircle;
+    const PinIcon = isPinned ? LuPinOff : LuPin;
+    const pinLabel = isPinned ? "Unpin question" : "Pin question";
+
     return (
-        <div className="mb-6">
-            <div className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                {/* Header */}
-                <div
-                    className="flex flex-col sm:flex-row items-start justify-between gap-4 px-5 py-4 select-none hover:bg-gray-50/60 cursor-pointer"
-                    onClick={toggleExpand}
-                >
-                    <div className="flex items-start gap-3.5">
-                        <span className="text-base font-semibold leading-5 text-gray-400">Q</span>
-                        <h3 className="text-[16px] md:text-[18px] font-semibold text-gray-900">
-                            {question}
-                        </h3>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {/* Hover actions: fade in without shifting layout */}
-                        <div className="flex items-center gap-2 ">
-                            <button
-                                type="button" aria-label={isPinned ? "Unpin question" : "Pin question"}
-                                onClick={(e) => { e.stopPropagation(); onTogglePin(); }}
-                                className="flex items-center gap-2 rounded-md border border-indigo-100 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800 hover:border-indigo-200"
-                            >
-                                {isPinned ? <LuPinOff className="text-xs" /> : <LuPin className="text-xs" />}
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); setIsExpanded(true); onLearnMore(); }} aria-label="Learn more"
-                                className="inline-flex items-center gap-1.5 rounded-md border border-cyan-100 bg-cyan-50 px-3 py-1 text-[13px] font-medium text-cyan-800 hover:border-cyan-200"
-                            >
-                                <LuSparkles size={16} className="shrink-0" />
-                                <span className="hidden md:block leading-none">Learn More</span>
-                            </button>
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); toggleExpand(); }}
-                            className="text-gray-400 hover:text-gray-600 -mr-1"
-                            aria-label="Toggle answer" aria-expanded={isExpanded}
-                        >
-                            <LuChevronDown
-                                size={20}
-                                className={`transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}
-                            />
+        <div className="mb-4">
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-3 hover:bg-gray-50/60">
+                    <h3 className="min-w-0 flex-1">
+                        <button type="button" aria-expanded={isExpanded} onClick={toggleExpand}
+                            className="flex w-full items-start gap-3 text-left text-base font-medium text-gray-900 cursor-pointer">
+                            <span aria-hidden="true" className="text-gray-400">Q</span>
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{question}</span>
+                        </button>
+                    </h3>
+                    <div className="flex shrink-0 items-center justify-end gap-2 whitespace-nowrap text-xs font-medium [&>button]:cursor-pointer [&>button]:transition-colors">
+                        <button type="button" title={pinLabel} aria-label={pinLabel} onClick={onTogglePin}
+                            className="grid place-items-center w-9 h-8 sm:h-7 rounded-md border border-indigo-100 bg-indigo-50 text-indigo-800 hover:bg-indigo-100">
+                            <PinIcon size={14} />
+                        </button>
+                        <button type="button" aria-label="Learn More"
+                            onClick={() => { setIsExpanded(true); onLearnMore(); }}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-cyan-100 bg-cyan-50 px-2 h-8 sm:h-7 text-cyan-800 hover:bg-cyan-100">
+                            <LuSparkles size={15} />
+                            <span className="max-[360px]:hidden">Learn More</span>
+                        </button>
+                        <button type="button" disabled={pendingPractice !== null}
+                            title={read ? "Mark as unread" : "Mark as read"}
+                            onClick={async () => {
+                                setPendingPractice(!practiced);
+                                try { await onPractice(); } finally { setPendingPractice(null); }
+                            }}
+                            className={"inline-flex items-center justify-center gap-1.5 rounded-md border w-20 h-8 sm:h-7 disabled:opacity-60 " +
+                                (read ? "border-green-100 bg-green-50 text-green-800 hover:bg-green-100"
+                                      : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100")}>
+                            <StatusIcon size={15} />
+                            {read ? "Read" : "Unread"}
+                        </button>
+                        <button type="button" onClick={toggleExpand} aria-label="Toggle answer" aria-expanded={isExpanded}
+                            className="grid place-items-center h-8 w-7 text-gray-500 hover:text-gray-800">
+                            <LuChevronDown size={19} className={isExpanded ? "rotate-180" : ""} />
                         </button>
                     </div>
                 </div>
-
-                <label className="inline-flex items-center gap-2 px-5 pb-3 text-sm">
-                    <input type="checkbox" checked={pendingPractice ?? practiced} disabled={pendingPractice !== null}
-                      onChange={async () => {
-                        setPendingPractice(!practiced);
-                        await onPractice();
-                        setPendingPractice(null);
-                      }} /> Practiced
-                </label>
                 <div
                     className="overflow-hidden bg-gray-50/60"
                     hidden={!isExpanded}
