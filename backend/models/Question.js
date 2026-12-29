@@ -10,4 +10,5 @@ const questionSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 questionSchema.index({ session: 1 });
+questionSchema.index({ session: 1, isPinned: -1, createdAt: 1, _id: 1 });
 module.exports = mongoose.model("Question", questionSchema);
