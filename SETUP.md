@@ -12,7 +12,7 @@ npm ci
 cp .env.example .env
 ```
 
-Set JWT_SECRET to a strong random value and supply GEMINI_API_KEY in backend/.env. Select an available Gemini model with GEMINI_MODEL. Remove REDIS_URL to disable Redis. Then run `npm start`. Check http://localhost:5000/health for database readiness.
+Set JWT_SECRET to a strong random value and set GROQ_API_KEY in backend/.env. Set GROQ_MODEL to a model available on your account supporting JSON object mode. Run `node verify-groq.js` from backend for one live Learn More request using provider quota. Restart the backend after changing configuration. If GROQ_API_KEY is blank, the app uses GEMINI_API_KEY and GEMINI_MODEL instead. Remove REDIS_URL to disable Redis. Then run `npm start`. Check http://localhost:5000/health for database readiness.
 
 ## Start the web app
 

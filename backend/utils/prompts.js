@@ -1,4 +1,4 @@
-const questionAnswerPrompt = (role, experience, topicsToFocus, numberOfQuestions) => (`
+const questionAnswerPrompt = (role, experience, topicsToFocus, numberOfQuestions, wrap = false) => (`
 You are an AI trained to generate technical interview questions and answers.
 
 Task:
@@ -9,7 +9,8 @@ Task:
 - For each question, generate a detailed but beginner-friendly answer.
 - If the answer needs a code example, add a small code block inside.
 - Keep formatting very clean.
-- Return a pure JSON array like:
+- Return ${wrap ? "a JSON object with a single questions property containing an array" : "a pure JSON array"} like:
+${wrap ? '{"questions":' : ""}
 [
   {
     "question": "Question here?",
@@ -17,6 +18,7 @@ Task:
   },
   ...
 ]
+${wrap ? "}" : ""}
 Important: Do NOT add any extra text. Only return valid JSON.
 `);
 
