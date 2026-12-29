@@ -15,6 +15,13 @@ import SkeletonLoader from '../../components/Loader/SkeletonLoader';
 import AIResponsePreview from './components/AIResponsePreview';
 
 
+const filterColors = {
+  All: "bg-orange-50 border-orange-200 text-orange-900 hover:bg-orange-100 aria-pressed:bg-orange-300 aria-pressed:border-orange-400 aria-pressed:text-orange-950",
+  Pinned: "bg-indigo-50 border-indigo-200 text-indigo-800 hover:bg-indigo-100 aria-pressed:bg-indigo-700 aria-pressed:border-indigo-700 aria-pressed:text-white",
+  Read: "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100 aria-pressed:bg-emerald-700 aria-pressed:border-emerald-700 aria-pressed:text-white",
+  Unread: "bg-sky-50 border-sky-200 text-sky-800 hover:bg-sky-100 aria-pressed:bg-sky-700 aria-pressed:border-sky-700 aria-pressed:text-white",
+};
+
 const InterviewPrep = () => {
   const { sessionId } = useParams();
 
@@ -173,12 +180,12 @@ const InterviewPrep = () => {
   <div className="container mx-auto max-w-7xl pt-4 pb-4 px-4 md:px-0">
         <h2 className="text-lg font-semibold color-black">Interview Q & A</h2>
         <div className="my-4 flex flex-wrap items-center gap-2 text-sm">
-          <input className="bg-white border rounded-lg px-3 h-9 w-full sm:w-52" type="search" aria-label="Search questions"
+          <input className="bg-white border border-slate-300 placeholder:text-slate-500 focus:outline-orange-500 rounded-lg px-3 h-9 w-full sm:w-52" type="search" aria-label="Search questions"
             placeholder="Search questions" value={search} onChange={e => setSearch(e.target.value)} />
-          {["All", "Pinned", "Read", "Unread"].map(label =>
+          {Object.keys(filterColors).map(label =>
             <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}
-              className={"px-3 h-9 rounded-full border cursor-pointer transition-colors " + (filter === label ? "bg-black text-white" : "bg-white")}>{label}</button>)}
-          <span role="status">{completed} of {items.length} read</span>
+              className={"px-3 h-9 rounded-full border cursor-pointer transition-colors " + filterColors[label]}>{label}</button>)}
+          <span role="status" className="text-slate-600">{completed} of {items.length} read</span>
         </div>
         {sessionData && !visible.length && <p>No matching questions.</p>}
         <div className="grid grid-cols-12 gap-4 mt-4 mb-10">
