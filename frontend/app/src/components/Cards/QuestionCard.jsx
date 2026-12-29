@@ -4,15 +4,13 @@ import AIResponsePreview from "../../pages/InterviewPrep/components/AIResponsePr
 
 const QuestionCard = ({
     question,
-    answer, practiced, note, onPractice, onSave,
+    answer, practiced, onPractice,
     onLearnMore,
     isPinned,
     onTogglePin,
 }) => {
     const [isExpanded, setIsExpanded] = useState(false);
     const [pendingPractice, setPendingPractice] = useState(null);
-    const [saving, setSaving] = useState(false);
-    const [draft, setDraft] = useState(note);
     const toggleExpand = () => {
         setIsExpanded((prev) => !prev);
     };
@@ -69,13 +67,6 @@ const QuestionCard = ({
                     <div  className="px-5 pb-5 pt-0">
                         <div className="rounded-lg border text-gray-700 bg-gray-50  p-4 shadow-inner">
                             {isExpanded && <AIResponsePreview content={answer} />}
-                            <textarea aria-label="Personal notes" placeholder="Your notes" maxLength={5000}
-                              className="block bg-white p-3 border rounded w-full my-3" value={draft} onChange={e => setDraft(e.target.value)} />
-                            <button disabled={saving || draft === note} onClick={async () => {
-                                setSaving(true);
-                                await onSave(draft);
-                                setSaving(false);
-                            }} className="underline disabled:text-gray-500">{saving ? "Saving…" : draft === note && note ? "Notes saved" : "Save notes"}</button>
                         </div>
                     </div>
                 </div>

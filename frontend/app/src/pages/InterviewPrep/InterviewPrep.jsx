@@ -206,9 +206,7 @@ const InterviewPrep = () => {
                   <>
                     <QuestionCard
                       practiced={!!data.practiced}
-                      note={data.note || ""}
                       onPractice={() => updateQuestion(API_PATHS.QUESTION.PRACTICE(data._id), {practiced: !data.practiced})}
-                      onSave={note => updateQuestion(API_PATHS.QUESTION.UPDATE_NOTE(data._id), {note})}
                       question={data?.question}
                       answer={data?.answer}
                       onLearnMore={() => generateConceptExplanation(data.question)}
