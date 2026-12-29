@@ -36,10 +36,12 @@ Redis caches validated AI questions for 24 hours and explanations for seven days
 
 ## Paginated interview sessions
 
-Both endpoints require the session owner's bearer token. The original GET /api/sessions/:id remains available for the current frontend.
+Both endpoints require the session owner's bearer token. The interview page uses paginated questions and separate progress. GET /api/sessions/:id remains available for older clients.
 
 - GET /api/sessions/:id/questions?limit=20&filter=all returns session metadata, questions and pagination (hasMore and nextCursor). Limit defaults to 20 and accepts 1–50. Search uses a literal case-insensitive substring of question text, up to 200 characters. Filters are all, pinned, read and unread. Missing practiced flags count as unread.
 - GET /api/sessions/:id/questions?filter=unread&search=redis combines filtering and search across the session. Pass the returned nextCursor as cursor for the next page. Keep the search and filter unchanged. A null nextCursor ends the list. Restart pagination after changes to search, filters, pin ordering or filter membership. Pages reflect live data, without snapshot isolation.
 - GET /api/sessions/:id/progress returns totalQuestions, readQuestions, unreadQuestions, pinnedQuestions and rounded progressPercentage for the entire session. Fetch at session open and refresh after changes. The aggregation scans matching session records, so avoid requesting it on each page.
 
 The Question index uses session ascending, isPinned descending, createdAt ascending and _id ascending. Verify the index exists before benchmarking if automatic index creation is disabled. Literal search can still examine the whole session. Run node --test pagination.test.js from backend to test a temporary 1,000-question fixture and print local timing and payload comparisons.
+
+The interview page uses TanStack Query with five-minute question freshness and a 300 ms search debounce. The next 20 stored questions load within 320 pixels of the end. Once more than 50 questions are loaded, TanStack Virtual measures visible rows with five overscan rows on each side. Loaded pages stay in browser memory while active. Inactive searches expire after five minutes and inactive unsearched lists after fifteen. Logout clears the query cache. Only the explicit Generate More Questions button at the end of the unfiltered list requests new questions from AI.

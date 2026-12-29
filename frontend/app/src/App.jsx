@@ -5,7 +5,7 @@ import {Toaster} from "react-hot-toast"
 import LandingPage from './pages/LandingPage'
 const Dashboard = React.lazy(() => import('./pages/Home/Dashboard'))
 const InterviewPrep = React.lazy(() => import('./pages/InterviewPrep/InterviewPrep'))
-import UserProvider from './context/userContext'
+import UserProvider from './context/UserProvider'
 
 const App = () => {
   return (

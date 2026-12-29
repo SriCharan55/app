@@ -1,21 +1,16 @@
-import React, { useState } from "react";
+import React from "react";
 import { LuChevronDown, LuCircle, LuCircleCheck, LuPin, LuPinOff, LuSparkles } from "react-icons/lu";
 import AIResponsePreview from "../../pages/InterviewPrep/components/AIResponsePreview";
 
 const QuestionCard = ({
     question,
-    answer, practiced, onPractice,
+    answer, read, onPractice, saving, pinning,
+    isExpanded, setIsExpanded,
     onLearnMore,
     isPinned,
     onTogglePin,
 }) => {
-    const [isExpanded, setIsExpanded] = useState(false);
-    const [pendingPractice, setPendingPractice] = useState(null);
-    const toggleExpand = () => {
-        setIsExpanded((prev) => !prev);
-    };
-
-    const read = pendingPractice ?? practiced;
+    const toggleExpand = () => setIsExpanded(!isExpanded);
     const StatusIcon = read ? LuCircleCheck : LuCircle;
     const PinIcon = isPinned ? LuPinOff : LuPin;
     const pinLabel = isPinned ? "Unpin question" : "Pin question";
@@ -32,7 +27,7 @@ const QuestionCard = ({
                         </button>
                     </h3>
                     <div className="flex shrink-0 items-center justify-end gap-2 whitespace-nowrap text-xs font-medium [&>button]:cursor-pointer [&>button]:transition-colors">
-                        <button type="button" title={pinLabel} aria-label={pinLabel} onClick={onTogglePin}
+                        <button type="button" title={pinLabel} aria-label={pinLabel} disabled={pinning} onClick={onTogglePin}
                             className="grid place-items-center w-9 h-8 sm:h-7 rounded-md border border-indigo-100 bg-indigo-50 text-indigo-800 hover:bg-indigo-100">
                             <PinIcon size={14} />
                         </button>
@@ -42,12 +37,9 @@ const QuestionCard = ({
                             <LuSparkles size={15} />
                             <span className="max-[360px]:hidden">Learn More</span>
                         </button>
-                        <button type="button" disabled={pendingPractice !== null}
+                        <button type="button" disabled={saving}
                             title={read ? "Mark as unread" : "Mark as read"}
-                            onClick={async () => {
-                                setPendingPractice(!practiced);
-                                try { await onPractice(); } finally { setPendingPractice(null); }
-                            }}
+                            onClick={onPractice}
                             className={"inline-flex items-center justify-center gap-1.5 rounded-md border w-20 h-8 sm:h-7 disabled:opacity-60 " +
                                 (read ? "border-green-100 bg-green-50 text-green-800 hover:bg-green-100"
                                       : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100")}>

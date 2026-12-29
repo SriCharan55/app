@@ -1,15 +1,23 @@
-import React, { createContext, useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState, useEffect } from "react";
 import axiosInstance from "../utils/axiosInstance";
 import { API_PATHS } from "../utils/apiPaths";
 
-export const UserContext = createContext();
+import { UserContext } from "./userContext";
 
 const UserProvider = ({ children }) => {
+    const client = useQueryClient();
 
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true); // New state to track loading
 
 
+
+    const clearUser = useCallback(() => {
+        client.clear();
+        setUser(null);
+        localStorage.removeItem("token");
+    }, [client]);
 
     useEffect(() => {
         if (user) return;
@@ -20,30 +28,27 @@ const UserProvider = ({ children }) => {
             return;
         }
 
+        const controller = new AbortController();
         const fetchUser = async () => {
             try {
-                const response = await axiosInstance.get(API_PATHS.AUTH.GET_PROFILE);
+                const response = await axiosInstance.get(API_PATHS.AUTH.GET_PROFILE, { signal: controller.signal });
                 setUser(response.data);
-            } catch (error) {
-                console.error("User not authenticated", error);
+            } catch {
+                if (controller.signal.aborted) return;
                 clearUser();
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
         fetchUser();
-    }, []);
+        return () => controller.abort();
+    }, [user, clearUser]);
 
     const updateUser = (userData) => {
         setUser(userData);
         localStorage.setItem("token", userData.token); // Save token
         setLoading(false);
-    };
-
-    const clearUser = () => {
-        setUser(null);
-        localStorage.removeItem("token");
     };
 
     return (
