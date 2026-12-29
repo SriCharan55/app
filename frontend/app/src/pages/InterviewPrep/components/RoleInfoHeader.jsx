@@ -11,7 +11,7 @@ const RoleInfoHeader = ({
 }) => {
     return (
 
-        <div className="bg-white relative overflow-hidden">
+        <div className="bg-white relative overflow-hidden shadow-[0_3px_8px_-2px_rgba(15,23,42,0.12)]">
             <div className="container mx-auto max-w-7xl px-4 md:px-0">
                 <div className="h-[200px] flex flex-col justify-center relative z-10">
                     <div className="flex items-center">
